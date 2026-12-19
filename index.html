@@ -1184,7 +1184,7 @@
       st = new Uint8Array(N * N); lock = new Uint8Array(N * N);
       acc = 0; hintsLeft = d.hints; hintsUsed = 0; started = false;
     }
-    if (mode === 'new' || mode === 'same') delete store.games[diff];
+    if (mode === 'new' || mode === 'same') { delete store.games[diff]; save(); }
     clues = cluesOf(sol, N);
     solStr = sol.join('');
     target = sol.reduce((a, v) => a + v, 0);
