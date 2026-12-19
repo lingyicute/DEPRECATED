@@ -1375,6 +1375,7 @@
     paintDrag(i, true);
     setHlFor(i);
     cursor = i; updateTabStops();
+    if (boardEl.contains(document.activeElement)) el.focus({ preventScroll: true });
     addEventListener('pointermove', moveDrag);
     addEventListener('pointerup', endDrag);
     addEventListener('pointercancel', endDrag);
@@ -1609,7 +1610,8 @@
       return;
     }
     if (e.repeat) return;
-    if (k === 'z') undo();
+    if (e.key === ' ' && onCell) { e.preventDefault(); toggleCell(cursor, 'fill'); }
+    else if (k === 'z') undo();
     else if (k === 'h') hint();
     else if (k === 'r') requestNew();
     else if (k === 't') setTool(curTool === 'fill' ? 'mark' : 'fill');
