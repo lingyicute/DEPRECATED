@@ -794,27 +794,27 @@
       }
       return true;
     }
-    // 在时间预算内尽量生成「仅靠逐行逐列推理即可唯一解出」的题目。
-    // 保证终止：超出预算后取目前最接近的一张；极端情况下（长时间没有任何合格候选）退回到一张合法的对角图。
+    // 超时后改用随机阶梯图：每行从同一侧填起，长度恰好为 1 到 n。
+    // 从整列、整行开始交替推理，每轮都能确定更短的一行和一列。
     function generatePuzzle(n, rnd = Math.random, budgetMs = 450) {
       const t0 = Date.now();
-      let best = null, bestLeft = Infinity, tries = 0, anyValid = null;
-      while (true) {
+      let tries = 0;
+      do {
         tries++;
         const g = randomPicture(n, rnd);
-        if (lineCountsOk(g, n)) {
-          if (!anyValid) anyValid = g;
-          const left = unresolvedCount(cluesOf(g, n), n);
-          if (left === 0) return { sol: g, perfect: true, tries };
-          if (left > 0 && left < bestLeft) { best = g; bestLeft = left; }
+        if (lineCountsOk(g, n) && unresolvedCount(cluesOf(g, n), n) === 0) {
+          return { sol: g, perfect: true, tries };
         }
-        if (Date.now() - t0 > budgetMs && (best || tries >= 5000)) break;
+      } while (tries < 5000 && Date.now() - t0 < budgetMs);
+
+      const lengths = Array.from({ length: n }, (_, i) => i + 1);
+      const sol = new Uint8Array(n * n), right = rnd() < 0.5;
+      for (let r = 0; r < n; r++) {
+        const len = lengths.splice(Math.min(lengths.length - 1, Math.floor(rnd() * lengths.length)), 1)[0];
+        const start = r * n + (right ? n - len : 0);
+        sol.fill(1, start, start + len);
       }
-      if (!best) {
-        best = anyValid || new Uint8Array(n * n);
-        if (!anyValid) for (let i = 0; i < n; i++) best[i * n + i] = 1;
-      }
-      return { sol: best, perfect: false, tries };
+      return { sol, perfect: unresolvedCount(cluesOf(sol, n), n) === 0, tries };
     }
     /* ===== CORE:END ===== */
 
