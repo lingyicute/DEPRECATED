@@ -633,7 +633,7 @@
     { name: '紫罗兰', h: 295 }, { name: '天空蓝', h: 255 }, { name: '青色', h: 195 }, { name: '翠绿', h: 150 },
     { name: '琥珀黄', h: 95 },  { name: '暖橙', h: 55 },    { name: '玫粉', h: 350 },  { name: '珊瑚红', h: 25 },
   ];
-  const MIN_CELL = 12, MAX_CELL = 56, HISTORY_LIMIT = 400;
+  const MIN_CELL = 8, MAX_CELL = 56, HISTORY_LIMIT = 400;
 
     /* ===== CORE:BEGIN ===== */
     /* 行列提示 / 单行求解器 / 题目生成。纯函数，不触碰 DOM。 */
@@ -1262,7 +1262,7 @@
     const availW = side, availH = side;
     const blocks = Math.ceil(N / 5);
     const dims = (cell) => {
-      const fs = Math.min(18, Math.max(8, cell * 0.56));
+      const fs = Math.min(18, Math.max(Math.min(8, cell * 0.8), cell * 0.56));
       const g = Math.max(1, Math.round(cell * 0.08));
       const clueW = Math.ceil(rowUnits * fs), clueH = Math.ceil(colCount * fs * 1.22 + fs * 0.7);
       return { fs, g, clueW, clueH, w: clueW + N * cell + (blocks + N) * g, h: clueH + N * cell + (blocks + N) * g };
