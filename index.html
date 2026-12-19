@@ -993,6 +993,7 @@
   let dialogOpen = false, lastFocus = null;
   const setBackdropInert = (on) => { $('header').inert = on; $('main').inert = on; };
   function showDialog({ icon: ic = 'info', title, body, actions }) {
+    if (drag) endDrag();
     closePops();
     $('#dIcon').innerHTML = icon(ic);
     $('#dTitle').textContent = title;
@@ -1058,6 +1059,7 @@
     });
   }
   function confirmDiscard(title, text, label, fn) {
+    if (drag) endDrag();
     if (!hasProgress() || phase === 'won') { fn(); return; }
     showDialog({
       icon: 'refresh', title, body: `<p style="text-align:center">${text}</p>`,
@@ -1123,9 +1125,13 @@
     if (lastTs !== null && !tickId) tickId = setInterval(tick, 250);
   }
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) { pause(); persistGame(); } else resume();
+    if (document.hidden) { suspendGame(); } else resume();
   });
-  addEventListener('pagehide', () => { pause(); persistGame(); });
+  function suspendGame() {
+    pause();
+    if (drag) endDrag(); else persistGame();
+  }
+  addEventListener('pagehide', suspendGame);
   addEventListener('pageshow', (e) => { if (e.persisted) resume(); });
 
   function persistGame() {
@@ -1149,7 +1155,7 @@
       b.title = `${d.n}×${d.n}`;
       b.onclick = () => {
         if (k === diff) return;
-        persistGame();
+        if (drag) endDrag(); else persistGame();
         diff = k; store.diff = k; save(); loadGame();
       };
       box.appendChild(b);
@@ -1354,7 +1360,10 @@
     const el = e.target.closest('.cell'); if (!el) return;
     if (e.pointerType === 'mouse' && e.button !== 0 && e.button !== 2) return;
     if (!e.isPrimary) return;          // 多指触控：只跟踪第一根手指
-    if (drag) endDrag();               // 上一笔的 pointerup 丢失时先结算，避免历史记录丢失
+    if (drag) {
+      endDrag();
+      if (phase !== 'playing') return;
+    }
     e.preventDefault();
     closePops();
     const i = +el.dataset.i;
@@ -1428,6 +1437,7 @@
     const el = e.target.closest('.cell'); if (el) toggleCell(+el.dataset.i, curTool);
   });
   function toggleCell(i, tool) {
+    if (drag) endDrag();
     if (phase !== 'playing' || dialogOpen) return;
     if (lock[i]) { snack('提示格不能修改'); return; }
     const t = tool === 'fill' ? 1 : 2, v = st[i] === t ? 0 : t;
@@ -1436,6 +1446,7 @@
     afterChange(); persistGame();
   }
   function clearCell(i) {
+    if (drag) endDrag();
     if (phase !== 'playing' || dialogOpen || lock[i] || st[i] === 0) return;
     pushHistory([[i, st[i]]]);
     setCell(i, 0); sfx.paint(0);
@@ -1488,6 +1499,7 @@
 
   /* ---------- Undo / hint / tools ---------- */
   function undo() {
+    if (drag) endDrag();
     if (phase !== 'playing' || dialogOpen || !history.length) return;
     // 历史里的格子后来可能被提示锁定而无法撤销；这样的记录不会产生任何变化，
     // 直接丢弃并继续往前找，避免用户点了撤销却「没反应」白白消耗一步。
@@ -1504,6 +1516,7 @@
     afterChange(); persistGame();
   }
   function hint() {
+    if (drag) endDrag();
     if (phase !== 'playing' || dialogOpen) return;
     if (hintsLeft <= 0) { snack('本局提示次数已用完'); return; }
     const wrong = [], missing = [];
